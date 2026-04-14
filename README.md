@@ -16,7 +16,7 @@ Initial commit repository.
 	`http://127.0.0.1:8080/tester.html`
 	Jika sudah sama, tidak perlu mengubah `test.ts`.
 3. Buka Terminal 2, masuk ke folder `src/backend`, lalu jalankan:
-	`npx txc test.ts`
+	`npx tsx test.ts`
 
 ## Pembuat
 - Nashiruddin Akram - 13524090
