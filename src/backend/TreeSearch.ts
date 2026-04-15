@@ -1,44 +1,59 @@
-import { Tree } from "./Tree";
+import { DOMNode } from "./Tree";
 
 export class TreeSearch {
+    // BFS traversal dari root ke seluruh node.
+    static searchBFS(root: DOMNode | null): DOMNode[] {
+        const traversalLog: DOMNode[] = [];
 
-    static dfs(tree: Tree): number[] {
-        const result: number[] = [];
-
-        function dfsHelper(node: any) {
-            if (!node) return;
-
-            result.push(node.info);
-
-            let child = node.child;
-            while (child) {
-                dfsHelper(child);
-                child = child.sibling;
-            }
+        if (!root) {
+            return traversalLog;
         }
 
-        dfsHelper(tree.root);
-        return result;
-    }
-
-    static bfs(tree: Tree): number[] {
-        const result: number[] = [];
-        if (!tree.root) return result;
-
-        const queue: any[] = [];
-        queue.push(tree.root);
+        const queue: DOMNode[] = [root];
 
         while (queue.length > 0) {
             const node = queue.shift();
-            result.push(node.info);
+            if (!node) {
+                continue;
+            }
 
-            let child = node.child;
-            while (child) {
+            traversalLog.push(node);
+
+            for (const child of node.children) {
                 queue.push(child);
-                child = child.sibling;
             }
         }
 
-        return result;
+        return traversalLog;
+    }
+
+    // DFS preorder traversal dari root ke seluruh node.
+    static searchDFS(root: DOMNode | null): DOMNode[] {
+        const traversalLog: DOMNode[] = [];
+
+        function dfs(node: DOMNode | null): void {
+            if (!node) {
+                return;
+            }
+
+            traversalLog.push(node);
+
+            for (const child of node.children) {
+                dfs(child);
+            }
+        }
+
+        dfs(root);
+        return traversalLog;
+    }
+
+    // Wrapper BFS agar kompatibel dengan pemanggilan lama.
+    static bfs(tree: { root: DOMNode | null }): DOMNode[] {
+        return this.searchBFS(tree.root);
+    }
+
+    // Wrapper DFS agar kompatibel dengan pemanggilan lama.
+    static dfs(tree: { root: DOMNode | null }): DOMNode[] {
+        return this.searchDFS(tree.root);
     }
 }

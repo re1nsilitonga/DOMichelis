@@ -1,171 +1,178 @@
-class TreeNode {
-    info: number;
-    child: TreeNode | null;
-    sibling: TreeNode | null;
+export class DOMNode {
+    tagName: string;
+    id: string;
+    classList: Set<string>;
+    children: DOMNode[];
+    parent: DOMNode | null;
+    nextElementSibling: DOMNode | null;
+    previousElementSibling: DOMNode | null;
 
-    constructor(info: number) {
-        this.info = info;
-        this.child = null;
-        this.sibling = null;
+    constructor(tagName: string, id: string = "", classList: Iterable<string> = []) {
+        this.tagName = tagName;
+        this.id = id;
+        this.classList = new Set(classList);
+        this.children = [];
+        this.parent = null;
+        this.nextElementSibling = null;
+        this.previousElementSibling = null;
+    }
+
+    // Menambahkan child dan memperbarui relasi sibling.
+    addChild(node: DOMNode): void {
+        this.children.push(node);
+        this.syncChildrenLinks();
+    }
+
+    // Menyelaraskan parent, previous, dan next untuk semua child.
+    syncChildrenLinks(): void {
+        for (let index = 0; index < this.children.length; index++) {
+            const child = this.children[index];
+            child.parent = this;
+            child.previousElementSibling = index > 0 ? this.children[index - 1] : null;
+            child.nextElementSibling = index < this.children.length - 1 ? this.children[index + 1] : null;
+        }
     }
 }
 
 export class Tree {
-    root: TreeNode | null;
+    root: DOMNode | null;
 
-    constructor(rootValue?: number) {
-        this.root = rootValue !== undefined ? new TreeNode(rootValue) : null;
+    // Membuat tree dengan root opsional.
+    constructor(rootNode?: DOMNode) {
+        this.root = rootNode ?? null;
     }
 
-    // ===== Predikat =====
+    // Menetapkan root tree.
+    setRoot(node: DOMNode): void {
+        node.parent = null;
+        node.previousElementSibling = null;
+        node.nextElementSibling = null;
+        this.root = node;
+    }
+
+    // Mengecek apakah tree kosong.
     isEmpty(): boolean {
         return this.root === null;
     }
 
-    isLeaf(node: TreeNode): boolean {
-        return node.child === null;
+    // Mengecek apakah node adalah leaf.
+    isLeaf(node: DOMNode): boolean {
+        return node.children.length === 0;
     }
 
-    // ===== Tambah Anak =====
-    addChild(parent: TreeNode, value: number): void {
-        const newNode = new TreeNode(value);
+    // Menambahkan child di posisi paling akhir.
+    addChild(parent: DOMNode, node: DOMNode): void {
+        parent.addChild(node);
+    }
 
-        if (!parent.child) {
-            parent.child = newNode;
+    // Menyisipkan child pada indeks tertentu.
+    addChildAt(parent: DOMNode, node: DOMNode, position: number): void {
+        if (position <= 0) {
+            parent.children.unshift(node);
+        } else if (position >= parent.children.length) {
+            parent.children.push(node);
         } else {
-            let temp: TreeNode | null = parent.child;
-            while (temp && temp.sibling) {
-                temp = temp.sibling;
-            }
-            if (temp) {
-                temp.sibling = newNode;
-            }
+            parent.children.splice(position, 0, node);
         }
+
+        parent.syncChildrenLinks();
     }
 
-    addChildAt(parent: TreeNode, value: number, position: number): void {
-        const newNode = new TreeNode(value);
-
-        if (!parent.child || position <= 0) {
-            newNode.sibling = parent.child;
-            parent.child = newNode;
+    // Menghapus child pada indeks tertentu.
+    delChild(parent: DOMNode, position: number): void {
+        if (position < 0 || position >= parent.children.length) {
             return;
         }
 
-        let prev: TreeNode | null = parent.child;
-        let i = 0;
-
-        while (prev && prev.sibling && i < position - 1) {
-            prev = prev.sibling;
-            i++;
+        const [removed] = parent.children.splice(position, 1);
+        if (removed) {
+            removed.parent = null;
+            removed.nextElementSibling = null;
+            removed.previousElementSibling = null;
         }
 
-        if (prev) {
-            newNode.sibling = prev.sibling;
-            prev.sibling = newNode;
-        }
+        parent.children.forEach((child, index) => {
+            child.parent = parent;
+            child.previousElementSibling = index > 0 ? parent.children[index - 1] : null;
+            child.nextElementSibling = index < parent.children.length - 1 ? parent.children[index + 1] : null;
+        });
     }
 
-    // ===== Hapus Anak =====
-    delChild(parent: TreeNode, position: number): void {
-        if (!parent.child) return;
-
-        if (position === 0) {
-            parent.child = parent.child.sibling;
-            return;
+    // Menghapus seluruh child dari parent.
+    delAllChildren(parent: DOMNode): void {
+        for (const child of parent.children) {
+            child.parent = null;
+            child.nextElementSibling = null;
+            child.previousElementSibling = null;
         }
-
-        let prev: TreeNode | null = parent.child;
-        let i = 0;
-
-        while (prev && prev.sibling && i < position - 1) {
-            prev = prev.sibling;
-            i++;
-        }
-
-        if (prev && prev.sibling) {
-            prev.sibling = prev.sibling.sibling;
-        }
+        parent.children = [];
     }
 
-    delAllChildren(parent: TreeNode): void {
-        parent.child = null;
-    }
-
-    // ===== Analisis =====
-    nbElmt(node: TreeNode | null = this.root): number {
+    // Menghitung total node.
+    nbElmt(node: DOMNode | null = this.root): number {
         if (!node) return 0;
 
         let count = 1;
-        let child: TreeNode | null = node.child;
-
-        while (child) {
+        for (const child of node.children) {
             count += this.nbElmt(child);
-            child = child.sibling;
         }
 
         return count;
     }
 
-    nbLeaf(node: TreeNode | null = this.root): number {
+    // Menghitung jumlah leaf.
+    nbLeaf(node: DOMNode | null = this.root): number {
         if (!node) return 0;
-
-        if (!node.child) return 1;
+        if (node.children.length === 0) return 1;
 
         let count = 0;
-        let child: TreeNode | null = node.child;
-
-        while (child) {
+        for (const child of node.children) {
             count += this.nbLeaf(child);
-            child = child.sibling;
         }
 
         return count;
     }
 
-    depth(node: TreeNode | null = this.root): number {
+    // Menghitung kedalaman tree.
+    depth(node: DOMNode | null = this.root): number {
         if (!node) return 0;
 
         let maxDepth = 0;
-        let child: TreeNode | null = node.child;
-
-        while (child) {
+        for (const child of node.children) {
             maxDepth = Math.max(maxDepth, this.depth(child));
-            child = child.sibling;
         }
 
         return maxDepth + 1;
     }
 
-    // ===== Search =====
-    find(node: TreeNode | null, value: number): TreeNode | null {
+    // Mencari node berdasarkan tag name.
+    findByTagName(node: DOMNode | null, tagName: string): DOMNode | null {
         if (!node) return null;
+        if (node.tagName === tagName) return node;
 
-        if (node.info === value) return node;
-
-        let child: TreeNode | null = node.child;
-        while (child) {
-            const found = this.find(child, value);
+        for (const child of node.children) {
+            const found = this.findByTagName(child, tagName);
             if (found) return found;
-            child = child.sibling;
         }
 
         return null;
     }
 
-    getParent(root: TreeNode | null, target: TreeNode): TreeNode | null {
-        if (!root || !root.child) return null;
+    // Mencari node berdasarkan id.
+    findById(node: DOMNode | null, id: string): DOMNode | null {
+        if (!node) return null;
+        if (node.id === id) return node;
 
-        let child: TreeNode | null = root.child;
-        while (child) {
-            if (child === target) return root;
-
-            const found = this.getParent(child, target);
+        for (const child of node.children) {
+            const found = this.findById(child, id);
             if (found) return found;
-
-            child = child.sibling;
         }
 
         return null;
+    }
+
+    // Mengambil parent dari node tertentu.
+    getParent(target: DOMNode): DOMNode | null {
+        return target.parent;
     }
 }
