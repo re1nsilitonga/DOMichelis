@@ -20,7 +20,7 @@ console.log("DFS:", TreeSearch.dfs(tree));
 console.log("BFS:", TreeSearch.bfs(tree));
 
 async function run(): Promise<void> {
-    const url = "http://127.0.0.1:8080/tester.html";
+    const url = "https://informatika.stei.itb.ac.id/~rinaldi.munir/";
 
     try {
         const scrapedHtml = await urlToHTML(url);
