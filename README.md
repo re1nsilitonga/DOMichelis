@@ -10,7 +10,7 @@ Initial commit repository.
 - `test/`
 
 ## Cara Run Tes Backend (Singkat)
-1. Buka Terminal 1, masuk ke folder `src/backend`, lalu jalankan:
+1. Buka Terminal 1, masuk ke folder `test/`, lalu jalankan:
 	`npx http-server -p 8080`
 2. Cek URL di `src/backend/test.ts`:
 	`http://127.0.0.1:8080/tester.html`
