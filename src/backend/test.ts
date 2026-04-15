@@ -1,34 +1,35 @@
-import { Tree } from "./Tree";
+import { DOMNode, Tree } from "./Tree";
 import { TreeSearch } from "./TreeSearch";
 import { urlToHTML } from "./Scrapper";
 
-const tree = new Tree(1);
+const tree = new Tree();
 
-const root = tree.root!;
-tree.addChild(root, 2);
-tree.addChild(root, 3);
-tree.addChild(root, 4);
+const domRoot = new DOMNode("html");
 
-const node2 = tree.find(tree.root, 2)!;
-tree.addChild(node2, 5);
-tree.addChild(node2, 6);
+tree.setRoot(domRoot);
+
+const body = new DOMNode("body");
+const main = new DOMNode("main", "app", ["container"]);
+const article = new DOMNode("article", "", ["card"]);
+
+tree.addChild(domRoot, body);
+tree.addChild(body, main);
+tree.addChild(main, article);
 
 console.log("DFS:", TreeSearch.dfs(tree));
 console.log("BFS:", TreeSearch.bfs(tree));
 
-async function main() {
+async function run(): Promise<void> {
     const url = "http://127.0.0.1:8080/tester.html";
 
     try {
-        const html = await urlToHTML(url);
-
-        const kodeHtml: string = html;
+        const scrapedHtml = await urlToHTML(url);
 
         console.log("=== BERHASIL! INI HASILNYA ===");
-        console.log(html);
+        console.log(scrapedHtml);
     } catch (error) {
         console.error("Terjadi kesalahan:", error);
     }
 }
 
-main()
+void run();
