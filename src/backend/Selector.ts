@@ -9,7 +9,7 @@ export interface SimpleSelector {
     combinator: Combinator;
 }
 
-export class SelectorEngine {
+export class Selector {
     // Mengubah CSS selector menjadi daftar simple selector dari kiri ke kanan.
     static parseSelector(selectorString: string): SimpleSelector[] {
         const results: SimpleSelector[] = [];

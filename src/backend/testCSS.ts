@@ -6,7 +6,7 @@ import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 
 import { DOMparser } from "./Parser";
-import { SelectorEngine } from "./SelectorEngine";
+import { Selector } from "./Selector";
 import { urlToHTML } from "./Scrapper";
 import { tokenize, Token } from "./Tokenizer";
 import { DOMNode } from "./Tree";
@@ -196,12 +196,12 @@ async function loadHtml(source: InputSource, rl: ReturnType<typeof createInterfa
 }
 
 function findMatchesAll(root: DOMNode, selector: string, traversal: TraversalAlgorithm): { visited: DOMNode[]; matches: DOMNode[] } {
-    const selectors = SelectorEngine.parseSelector(selector);
+    const selectors = Selector.parseSelector(selector);
     const matcher = (node: DOMNode): boolean => {
         if (node.tagName === "document" || node.tagName === "#text") {
             return false;
         }
-        return SelectorEngine.isMatchCompleted(node, selectors);
+        return Selector.isMatchCompleted(node, selectors);
     };
 
     const visited = traversal === "BFS"
@@ -213,12 +213,12 @@ function findMatchesAll(root: DOMNode, selector: string, traversal: TraversalAlg
 }
 
 function findMatchesTopN(root: DOMNode, selector: string, traversal: TraversalAlgorithm, topN: number): TopNResult {
-    const selectors = SelectorEngine.parseSelector(selector);
+    const selectors = Selector.parseSelector(selector);
     const matcher = (node: DOMNode): boolean => {
         if (node.tagName === "document" || node.tagName === "#text") {
             return false;
         }
-        return SelectorEngine.isMatchCompleted(node, selectors);
+        return Selector.isMatchCompleted(node, selectors);
     };
 
     return traversal === "BFS"
