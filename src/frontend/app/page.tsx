@@ -341,7 +341,7 @@ export default function LandingPage() {
               const roleBgColor =
                 member.name === 'Reinsen Silitonga'
                   ? 'bg-[#98c6ea] text-[#001838]'
-                  : member.name === 'NAshiruddin Akram'
+                  : member.name === 'Nashiruddin Akram'
                     ? 'bg-[#001838] text-white'
                     : 'bg-[#e2e2e2] text-[#001838]';
 
