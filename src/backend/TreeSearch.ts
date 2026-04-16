@@ -1,5 +1,5 @@
 import { DOMNode } from "./Tree";
-import { SelectorEngine } from "./SelectorEngine";
+import { Selector } from "./Selector";
 
 export type NodeMatcher = (node: DOMNode) => boolean;
 
@@ -77,14 +77,14 @@ export class TreeSearch {
 
     // BFS search untuk selector CSS.
     static searchBySelectorBFS(root: DOMNode | null, selectorString: string): SearchResult {
-        const selectors = SelectorEngine.parseSelector(selectorString);
-        return this.searchBFS(root, (node) => SelectorEngine.isMatchCompleted(node, selectors));
+        const selectors = Selector.parseSelector(selectorString);
+        return this.searchBFS(root, (node) => Selector.isMatchCompleted(node, selectors));
     }
 
     // DFS search untuk selector CSS.
     static searchBySelectorDFS(root: DOMNode | null, selectorString: string): SearchResult {
-        const selectors = SelectorEngine.parseSelector(selectorString);
-        return this.searchDFS(root, (node) => SelectorEngine.isMatchCompleted(node, selectors));
+        const selectors = Selector.parseSelector(selectorString);
+        return this.searchDFS(root, (node) => Selector.isMatchCompleted(node, selectors));
     }
 
     // Mengambil maksimal N hasil pertama dengan BFS.
@@ -157,14 +157,14 @@ export class TreeSearch {
 
     // Mengambil maksimal N hasil pertama dengan BFS untuk selector CSS.
     static searchTopNBySelectorBFS(root: DOMNode | null, selectorString: string, limit: number): TopNResult {
-        const selectors = SelectorEngine.parseSelector(selectorString);
-        return this.searchTopNBFS(root, (node) => SelectorEngine.isMatchCompleted(node, selectors), limit);
+        const selectors = Selector.parseSelector(selectorString);
+        return this.searchTopNBFS(root, (node) => Selector.isMatchCompleted(node, selectors), limit);
     }
 
     // Mengambil maksimal N hasil pertama dengan DFS untuk selector CSS.
     static searchTopNBySelectorDFS(root: DOMNode | null, selectorString: string, limit: number): TopNResult {
-        const selectors = SelectorEngine.parseSelector(selectorString);
-        return this.searchTopNDFS(root, (node) => SelectorEngine.isMatchCompleted(node, selectors), limit);
+        const selectors = Selector.parseSelector(selectorString);
+        return this.searchTopNDFS(root, (node) => Selector.isMatchCompleted(node, selectors), limit);
     }
 
     // Menghasilkan traversal BFS penuh bila masih dibutuhkan.
