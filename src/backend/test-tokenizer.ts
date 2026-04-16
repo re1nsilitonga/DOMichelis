@@ -150,7 +150,9 @@ const rawHtml = `
 function logToken(token: Token, index: number): void {
   if (token.type === "Text") {
     const preview = (token.content ?? "").replace(/\s+/g, " ").trim();
-    console.log(`${index}. [Text] ${preview.length > 60 ? preview.slice(0, 60) + "..." : preview}`);
+    console.log(
+      `${index}. [Text] ${preview.length > 60 ? preview.slice(0, 60) + "..." : preview}`,
+    );
     return;
   }
 
@@ -158,9 +160,13 @@ function logToken(token: Token, index: number): void {
   console.log(`${index}. [${token.type}] <${token.tagName}> attrs=${attrs}`);
 }
 
-function findFirstTokenByTag(tokens: Token[], tagName: string, type?: Token["type"]): Token | undefined {
+function findFirstTokenByTag(
+  tokens: Token[],
+  tagName: string,
+  type?: Token["type"],
+): Token | undefined {
   return tokens.find(
-    (token) => token.tagName === tagName && (type ? token.type === type : true)
+    (token) => token.tagName === tagName && (type ? token.type === type : true),
   );
 }
 
@@ -179,7 +185,7 @@ const counts = tokens.reduce(
     EndTag: 0,
     SelfClosingTag: 0,
     Text: 0,
-  } as Record<Token["type"], number>
+  } as Record<Token["type"], number>,
 );
 
 console.log("Jumlah tiap tipe:", counts);
@@ -188,7 +194,8 @@ tokens.slice(0, 40).forEach(logToken);
 
 // Validasi aturan 1: text harus ditangkap.
 const hasHomepageText = tokens.some(
-  (token) => token.type === "Text" && (token.content ?? "").includes("Homepage")
+  (token) =>
+    token.type === "Text" && (token.content ?? "").includes("Homepage"),
 );
 console.log("\n[CHECK] Text token berisi kata 'Homepage':", hasHomepageText);
 
@@ -198,14 +205,19 @@ console.log("[CHECK] Atribut body terambil:", bodyToken?.attributes);
 
 // Validasi aturan 3: komentar dihapus.
 const hasCommentResidue = tokens.some(
-  (token) => (token.content ?? "").includes("mstheme") || token.tagName === "!--mstheme--"
+  (token) =>
+    (token.content ?? "").includes("mstheme") ||
+    token.tagName === "!--mstheme--",
 );
 console.log("[CHECK] Tidak ada komentar mstheme tersisa:", !hasCommentResidue);
 
 // Validasi aturan 4: tag aneh tidak di-skip (contoh: head, meta).
 const headToken = findFirstTokenByTag(tokens, "head", "StartTag");
 const metaToken = findFirstTokenByTag(tokens, "meta", "SelfClosingTag");
-console.log("[CHECK] Tag <head> terdeteksi sebagai StartTag:", Boolean(headToken));
+console.log(
+  "[CHECK] Tag <head> terdeteksi sebagai StartTag:",
+  Boolean(headToken),
+);
 console.log("[CHECK] Tag <meta> terdeteksi:", Boolean(metaToken));
 
 // Validasi aturan 5: void element dianggap SelfClosingTag meskipun tanpa '/>'.
@@ -213,6 +225,29 @@ const imgToken = findFirstTokenByTag(tokens, "img", "SelfClosingTag");
 const brToken = findFirstTokenByTag(tokens, "br", "SelfClosingTag");
 console.log("[CHECK] Tag <img> sebagai SelfClosingTag:", Boolean(imgToken));
 console.log("[CHECK] Tag <br> sebagai SelfClosingTag:", Boolean(brToken));
+
+// Validasi tambahan: boolean attribute harus bernilai "true".
+const booleanAttributeTokens = tokenize(
+  "<input required disabled><option selected>Opt</option>",
+);
+const inputToken = findFirstTokenByTag(
+  booleanAttributeTokens,
+  "input",
+  "SelfClosingTag",
+);
+const optionToken = findFirstTokenByTag(
+  booleanAttributeTokens,
+  "option",
+  "StartTag",
+);
+const booleanAttributesAreTrue =
+  inputToken?.attributes?.required === "true" &&
+  inputToken?.attributes?.disabled === "true" &&
+  optionToken?.attributes?.selected === "true";
+console.log(
+  '[CHECK] Boolean attribute menjadi "true":',
+  Boolean(booleanAttributesAreTrue),
+);
 
 console.log("\n=== Contoh token penting ===");
 if (bodyToken) {

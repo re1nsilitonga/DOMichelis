@@ -4,238 +4,286 @@ import { Selector } from "./Selector";
 export type NodeMatcher = (node: DOMNode) => boolean;
 
 export interface SearchResult {
-    found: DOMNode | null;
-    visited: DOMNode[];
+  found: DOMNode | null;
+  visited: DOMNode[];
 }
 
 export interface TopNResult {
-    matches: DOMNode[];
-    visited: DOMNode[];
-    isLimitReached: boolean;
+  matches: DOMNode[];
+  visited: DOMNode[];
+  isLimitReached: boolean;
 }
 
 export class TreeSearch {
-    // BFS search dari root sampai target pertama ditemukan.
-    static searchBFS(root: DOMNode | null, matcher: NodeMatcher): SearchResult {
-        const visited: DOMNode[] = [];
+  // BFS search dari root sampai target pertama ditemukan.
+  static searchBFS(root: DOMNode | null, matcher: NodeMatcher): SearchResult {
+    const visited: DOMNode[] = [];
 
-        if (!root) {
-            return { found: null, visited };
+    if (!root) {
+      return { found: null, visited };
+    }
+
+    const queue: DOMNode[] = [root];
+
+    while (queue.length > 0) {
+      const node = queue.shift();
+      if (!node) {
+        continue;
+      }
+
+      visited.push(node);
+
+      if (matcher(node)) {
+        return { found: node, visited };
+      }
+
+      for (const child of node.children) {
+        queue.push(child);
+      }
+    }
+
+    return { found: null, visited };
+  }
+
+  // DFS preorder search dari root sampai target pertama ditemukan.
+  static searchDFS(root: DOMNode | null, matcher: NodeMatcher): SearchResult {
+    const visited: DOMNode[] = [];
+
+    if (!root) {
+      return { found: null, visited };
+    }
+
+    const stack: DOMNode[] = [root];
+
+    while (stack.length > 0) {
+      const node = stack.pop();
+      if (!node) {
+        continue;
+      }
+
+      visited.push(node);
+
+      if (matcher(node)) {
+        return { found: node, visited };
+      }
+
+      for (let index = node.children.length - 1; index >= 0; index--) {
+        stack.push(node.children[index]);
+      }
+    }
+
+    return { found: null, visited };
+  }
+
+  // BFS search untuk selector CSS.
+  static searchBySelectorBFS(
+    root: DOMNode | null,
+    selectorString: string,
+  ): SearchResult {
+    const selectors = Selector.parseSelector(selectorString);
+    return this.searchBFS(root, (node) =>
+      Selector.isMatchCompleted(node, selectors),
+    );
+  }
+
+  // DFS search untuk selector CSS.
+  static searchBySelectorDFS(
+    root: DOMNode | null,
+    selectorString: string,
+  ): SearchResult {
+    const selectors = Selector.parseSelector(selectorString);
+    return this.searchDFS(root, (node) =>
+      Selector.isMatchCompleted(node, selectors),
+    );
+  }
+
+  // Mengambil maksimal N hasil pertama dengan BFS.
+  static searchTopNBFS(
+    root: DOMNode | null,
+    matcher: NodeMatcher,
+    limit: number,
+  ): TopNResult {
+    const visited: DOMNode[] = [];
+    const matches: DOMNode[] = [];
+
+    if (!root || limit <= 0) {
+      return { matches, visited, isLimitReached: false };
+    }
+
+    const queue: DOMNode[] = [root];
+
+    while (queue.length > 0) {
+      const node = queue.shift();
+      if (!node) {
+        continue;
+      }
+
+      visited.push(node);
+
+      if (matcher(node)) {
+        matches.push(node);
+        if (matches.length >= limit) {
+          return { matches, visited, isLimitReached: true };
         }
+      }
 
-        const queue: DOMNode[] = [root];
+      for (const child of node.children) {
+        queue.push(child);
+      }
+    }
 
-        while (queue.length > 0) {
-            const node = queue.shift();
-            if (!node) {
-                continue;
-            }
+    return { matches, visited, isLimitReached: false };
+  }
 
-            visited.push(node);
+  // Mengambil maksimal N hasil pertama dengan DFS preorder.
+  static searchTopNDFS(
+    root: DOMNode | null,
+    matcher: NodeMatcher,
+    limit: number,
+  ): TopNResult {
+    const visited: DOMNode[] = [];
+    const matches: DOMNode[] = [];
 
-            if (matcher(node)) {
-                return { found: node, visited };
-            }
+    if (!root || limit <= 0) {
+      return { matches, visited, isLimitReached: false };
+    }
 
-            for (const child of node.children) {
-                queue.push(child);
-            }
+    const stack: DOMNode[] = [root];
+
+    while (stack.length > 0) {
+      const node = stack.pop();
+      if (!node) {
+        continue;
+      }
+
+      visited.push(node);
+
+      if (matcher(node)) {
+        matches.push(node);
+        if (matches.length >= limit) {
+          return { matches, visited, isLimitReached: true };
         }
+      }
 
-        return { found: null, visited };
+      for (let index = node.children.length - 1; index >= 0; index--) {
+        stack.push(node.children[index]);
+      }
     }
 
-    // DFS preorder search dari root sampai target pertama ditemukan.
-    static searchDFS(root: DOMNode | null, matcher: NodeMatcher): SearchResult {
-        const visited: DOMNode[] = [];
+    return { matches, visited, isLimitReached: false };
+  }
 
-        if (!root) {
-            return { found: null, visited };
-        }
+  // Mengambil maksimal N hasil pertama dengan BFS untuk selector CSS.
+  static searchTopNBySelectorBFS(
+    root: DOMNode | null,
+    selectorString: string,
+    limit: number,
+  ): TopNResult {
+    const selectors = Selector.parseSelector(selectorString);
+    return this.searchTopNBFS(
+      root,
+      (node) => Selector.isMatchCompleted(node, selectors),
+      limit,
+    );
+  }
 
-        const stack: DOMNode[] = [root];
+  // Mengambil maksimal N hasil pertama dengan DFS untuk selector CSS.
+  static searchTopNBySelectorDFS(
+    root: DOMNode | null,
+    selectorString: string,
+    limit: number,
+  ): TopNResult {
+    const selectors = Selector.parseSelector(selectorString);
+    return this.searchTopNDFS(
+      root,
+      (node) => Selector.isMatchCompleted(node, selectors),
+      limit,
+    );
+  }
 
-        while (stack.length > 0) {
-            const node = stack.pop();
-            if (!node) {
-                continue;
-            }
+  // Menghasilkan traversal BFS penuh bila masih dibutuhkan.
+  static traverseBFS(root: DOMNode | null): DOMNode[] {
+    const traversalLog: DOMNode[] = [];
 
-            visited.push(node);
-
-            if (matcher(node)) {
-                return { found: node, visited };
-            }
-
-            for (let index = node.children.length - 1; index >= 0; index--) {
-                stack.push(node.children[index]);
-            }
-        }
-
-        return { found: null, visited };
+    if (!root) {
+      return traversalLog;
     }
 
-    // BFS search untuk selector CSS.
-    static searchBySelectorBFS(root: DOMNode | null, selectorString: string): SearchResult {
-        const selectors = Selector.parseSelector(selectorString);
-        return this.searchBFS(root, (node) => Selector.isMatchCompleted(node, selectors));
+    const queue: DOMNode[] = [root];
+
+    while (queue.length > 0) {
+      const node = queue.shift();
+      if (!node) {
+        continue;
+      }
+
+      traversalLog.push(node);
+
+      for (const child of node.children) {
+        queue.push(child);
+      }
     }
 
-    // DFS search untuk selector CSS.
-    static searchBySelectorDFS(root: DOMNode | null, selectorString: string): SearchResult {
-        const selectors = Selector.parseSelector(selectorString);
-        return this.searchDFS(root, (node) => Selector.isMatchCompleted(node, selectors));
+    return traversalLog;
+  }
+
+  // Menghasilkan traversal DFS preorder penuh bila masih dibutuhkan.
+  static traverseDFS(root: DOMNode | null): DOMNode[] {
+    const traversalLog: DOMNode[] = [];
+
+    if (!root) {
+      return traversalLog;
     }
 
-    // Mengambil maksimal N hasil pertama dengan BFS.
-    static searchTopNBFS(root: DOMNode | null, matcher: NodeMatcher, limit: number): TopNResult {
-        const visited: DOMNode[] = [];
-        const matches: DOMNode[] = [];
+    const stack: DOMNode[] = [root];
 
-        if (!root || limit <= 0) {
-            return { matches, visited, isLimitReached: false };
-        }
+    while (stack.length > 0) {
+      const node = stack.pop();
+      if (!node) {
+        continue;
+      }
 
-        const queue: DOMNode[] = [root];
+      traversalLog.push(node);
 
-        while (queue.length > 0) {
-            const node = queue.shift();
-            if (!node) {
-                continue;
-            }
-
-            visited.push(node);
-
-            if (matcher(node)) {
-                matches.push(node);
-                if (matches.length >= limit) {
-                    return { matches, visited, isLimitReached: true };
-                }
-            }
-
-            for (const child of node.children) {
-                queue.push(child);
-            }
-        }
-
-        return { matches, visited, isLimitReached: false };
+      for (let index = node.children.length - 1; index >= 0; index--) {
+        stack.push(node.children[index]);
+      }
     }
 
-    // Mengambil maksimal N hasil pertama dengan DFS preorder.
-    static searchTopNDFS(root: DOMNode | null, matcher: NodeMatcher, limit: number): TopNResult {
-        const visited: DOMNode[] = [];
-        const matches: DOMNode[] = [];
+    return traversalLog;
+  }
 
-        if (!root || limit <= 0) {
-            return { matches, visited, isLimitReached: false };
-        }
+  // Wrapper BFS untuk pencarian custom matcher.
+  static bfs(
+    tree: { root: DOMNode | null },
+    matcher: NodeMatcher,
+  ): SearchResult {
+    return this.searchBFS(tree.root, matcher);
+  }
 
-        const stack: DOMNode[] = [root];
+  // Wrapper DFS untuk pencarian custom matcher.
+  static dfs(
+    tree: { root: DOMNode | null },
+    matcher: NodeMatcher,
+  ): SearchResult {
+    return this.searchDFS(tree.root, matcher);
+  }
 
-        while (stack.length > 0) {
-            const node = stack.pop();
-            if (!node) {
-                continue;
-            }
+  // Wrapper Top-N BFS untuk custom matcher.
+  static topNBFS(
+    tree: { root: DOMNode | null },
+    matcher: NodeMatcher,
+    limit: number,
+  ): TopNResult {
+    return this.searchTopNBFS(tree.root, matcher, limit);
+  }
 
-            visited.push(node);
-
-            if (matcher(node)) {
-                matches.push(node);
-                if (matches.length >= limit) {
-                    return { matches, visited, isLimitReached: true };
-                }
-            }
-
-            for (let index = node.children.length - 1; index >= 0; index--) {
-                stack.push(node.children[index]);
-            }
-        }
-
-        return { matches, visited, isLimitReached: false };
-    }
-
-    // Mengambil maksimal N hasil pertama dengan BFS untuk selector CSS.
-    static searchTopNBySelectorBFS(root: DOMNode | null, selectorString: string, limit: number): TopNResult {
-        const selectors = Selector.parseSelector(selectorString);
-        return this.searchTopNBFS(root, (node) => Selector.isMatchCompleted(node, selectors), limit);
-    }
-
-    // Mengambil maksimal N hasil pertama dengan DFS untuk selector CSS.
-    static searchTopNBySelectorDFS(root: DOMNode | null, selectorString: string, limit: number): TopNResult {
-        const selectors = Selector.parseSelector(selectorString);
-        return this.searchTopNDFS(root, (node) => Selector.isMatchCompleted(node, selectors), limit);
-    }
-
-    // Menghasilkan traversal BFS penuh bila masih dibutuhkan.
-    static traverseBFS(root: DOMNode | null): DOMNode[] {
-        const traversalLog: DOMNode[] = [];
-
-        if (!root) {
-            return traversalLog;
-        }
-
-        const queue: DOMNode[] = [root];
-
-        while (queue.length > 0) {
-            const node = queue.shift();
-            if (!node) {
-                continue;
-            }
-
-            traversalLog.push(node);
-
-            for (const child of node.children) {
-                queue.push(child);
-            }
-        }
-
-        return traversalLog;
-    }
-
-    // Menghasilkan traversal DFS preorder penuh bila masih dibutuhkan.
-    static traverseDFS(root: DOMNode | null): DOMNode[] {
-        const traversalLog: DOMNode[] = [];
-
-        if (!root) {
-            return traversalLog;
-        }
-
-        const stack: DOMNode[] = [root];
-
-        while (stack.length > 0) {
-            const node = stack.pop();
-            if (!node) {
-                continue;
-            }
-
-            traversalLog.push(node);
-
-            for (let index = node.children.length - 1; index >= 0; index--) {
-                stack.push(node.children[index]);
-            }
-        }
-
-        return traversalLog;
-    }
-
-    // Wrapper BFS untuk pencarian custom matcher.
-    static bfs(tree: { root: DOMNode | null }, matcher: NodeMatcher): SearchResult {
-        return this.searchBFS(tree.root, matcher);
-    }
-
-    // Wrapper DFS untuk pencarian custom matcher.
-    static dfs(tree: { root: DOMNode | null }, matcher: NodeMatcher): SearchResult {
-        return this.searchDFS(tree.root, matcher);
-    }
-
-    // Wrapper Top-N BFS untuk custom matcher.
-    static topNBFS(tree: { root: DOMNode | null }, matcher: NodeMatcher, limit: number): TopNResult {
-        return this.searchTopNBFS(tree.root, matcher, limit);
-    }
-
-    // Wrapper Top-N DFS untuk custom matcher.
-    static topNDFS(tree: { root: DOMNode | null }, matcher: NodeMatcher, limit: number): TopNResult {
-        return this.searchTopNDFS(tree.root, matcher, limit);
-    }
+  // Wrapper Top-N DFS untuk custom matcher.
+  static topNDFS(
+    tree: { root: DOMNode | null },
+    matcher: NodeMatcher,
+    limit: number,
+  ): TopNResult {
+    return this.searchTopNDFS(tree.root, matcher, limit);
+  }
 }

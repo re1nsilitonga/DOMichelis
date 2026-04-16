@@ -1,3 +1,5 @@
+import { Tokenizer as HtmlTokenizer } from "html-tokenizer";
+
 export type TokenType = "StartTag" | "EndTag" | "SelfClosingTag" | "Text";
 
 export interface Token {
@@ -7,7 +9,7 @@ export interface Token {
   content?: string;
 }
 
-const VOID_ELEMENTS = new Set([
+const SELF_CLOSING_ELEMENTS = new Set([
   "area",
   "base",
   "br",
@@ -48,80 +50,61 @@ export function parseAttributes(rawAttrs: string): Record<string, string> {
 export function tokenize(html: string): Token[] {
   const tokens: Token[] = [];
 
-  // Komentar HTML wajib dihapus total sebelum proses tokenisasi.
-  const withoutComments = html.replace(/<!--[\s\S]*?-->/g, "");
+  let openingTagName: string | null = null;
+  let openingTagAttributes: Record<string, string> = {};
 
-  // Script dan style dihapus total agar karakter < dan > di dalamnya
-  // tidak merusak proses chunking regex utama.
-  const sanitizedHtml = withoutComments.replace(
-    /<(script|style)\b[\s\S]*?<\/\1\s*>/gi,
-    ""
-  );
-
-  // Pola utama pemotong:
-  // - <...>  => potongan tag
-  // - [^<]+  => potongan teks di antara tag
-  // Ini memastikan teks seperti "abc" pada <h1>abc</h1> tidak hilang.
-  const chunkRegex = /<[^>]+>|[^<]+/g;
-
-  let chunkMatch: RegExpExecArray | null;
-  while ((chunkMatch = chunkRegex.exec(sanitizedHtml)) !== null) {
-    const chunk = chunkMatch[0];
-
-    if (chunk.startsWith("<")) {
-      // Abaikan declaration/processing instruction, contoh: <!DOCTYPE ...> atau <?xml ...?>.
-      if (/^<![^>]*>$/.test(chunk) || /^<\?[^>]*\?>$/.test(chunk)) {
-        continue;
-      }
-
-      // End tag, contoh: </div>
-      const endTagMatch = chunk.match(/^<\s*\/\s*([a-zA-Z][a-zA-Z0-9:-]*)\s*>$/);
-      if (endTagMatch) {
-        tokens.push({
-          type: "EndTag",
-          tagName: endTagMatch[1].toLowerCase(),
-        });
-        continue;
-      }
-
-      // Start tag dengan slash di akhir, contoh: <img src="x" />
-      const explicitSelfClosingMatch = chunk.match(
-        /^<\s*([a-zA-Z][a-zA-Z0-9:-]*)([\s\S]*?)\/\s*>$/
-      );
-      if (explicitSelfClosingMatch) {
-        const tagName = explicitSelfClosingMatch[1].toLowerCase();
-        const rawAttrs = (explicitSelfClosingMatch[2] || "").trim();
-        tokens.push({
-          type: "SelfClosingTag",
-          tagName,
-          attributes: parseAttributes(rawAttrs),
-        });
-        continue;
-      }
-
-      // Start tag biasa, contoh: <div class="box">
-      const startTagMatch = chunk.match(/^<\s*([a-zA-Z][a-zA-Z0-9:-]*)([\s\S]*?)>$/);
-      if (startTagMatch) {
-        const tagName = startTagMatch[1].toLowerCase();
-        const rawAttrs = (startTagMatch[2] || "").trim();
-
-        tokens.push({
-          type: VOID_ELEMENTS.has(tagName) ? "SelfClosingTag" : "StartTag",
-          tagName,
-          attributes: parseAttributes(rawAttrs),
-        });
-      }
-
+  for (const token of HtmlTokenizer.tokenize(html, {})) {
+    if (token.type === "opening-tag") {
+      openingTagName = token.name.toLowerCase();
+      openingTagAttributes = {};
       continue;
     }
 
-    // Simpan text token hanya jika ada konten non-whitespace.
-    const trimmedChunk = chunk.trim();
-    if (trimmedChunk.length > 0) {
+    if (token.type === "attribute") {
+      if (openingTagName) {
+        openingTagAttributes[token.name] =
+          token.value === "" ? "true" : (token.value ?? "true");
+      }
+      continue;
+    }
+
+    if (token.type === "opening-tag-end") {
+      if (!openingTagName) {
+        continue;
+      }
+
+      const tagName = openingTagName;
+      const attributes = { ...openingTagAttributes };
+      const isSelfClosing =
+        token.token === "/>" || SELF_CLOSING_ELEMENTS.has(tagName);
+
       tokens.push({
-        type: "Text",
-        content: trimmedChunk,
+        type: isSelfClosing ? "SelfClosingTag" : "StartTag",
+        tagName,
+        attributes,
       });
+
+      openingTagName = null;
+      openingTagAttributes = {};
+      continue;
+    }
+
+    if (token.type === "closing-tag") {
+      tokens.push({
+        type: "EndTag",
+        tagName: token.name.toLowerCase(),
+      });
+      continue;
+    }
+
+    if (token.type === "text") {
+      const trimmedText = token.text.trim();
+      if (trimmedText.length > 0) {
+        tokens.push({
+          type: "Text",
+          content: trimmedText,
+        });
+      }
     }
   }
 
