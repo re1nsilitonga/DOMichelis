@@ -1,35 +1,59 @@
-import { DOMNode, Tree } from "./Tree";
-import { TreeSearch } from "./TreeSearch";
 import { urlToHTML } from "./Scrapper";
+import { tokenize } from "./Tokenizer";
+import { DOMparser } from "./Parser";
 
-const tree = new Tree();
+declare const process: {
+  stdin: {
+    resume: () => void;
+    setEncoding: (encoding: string) => void;
+    once: (event: "data", listener: (chunk: string) => void) => void;
+    pause: () => void;
+  };
+  stdout: {
+    write: (message: string) => void;
+  };
+};
 
-const domRoot = new DOMNode("html");
+function askInput(question: string): Promise<string> {
+  process.stdout.write(question);
+  process.stdin.resume();
+  process.stdin.setEncoding("utf8");
 
-tree.setRoot(domRoot);
-
-const body = new DOMNode("body");
-const main = new DOMNode("main", "app", ["container"]);
-const article = new DOMNode("article", "", ["card"]);
-
-tree.addChild(domRoot, body);
-tree.addChild(body, main);
-tree.addChild(main, article);
-
-console.log("DFS:", TreeSearch.dfs(tree));
-console.log("BFS:", TreeSearch.bfs(tree));
+  return new Promise((resolve) => {
+    process.stdin.once("data", (chunk: string) => {
+      process.stdin.pause();
+      resolve(chunk.trim());
+    });
+  });
+}
 
 async function run(): Promise<void> {
-    const url = "http://127.0.0.1:8080/tester.html";
+  try {
+    const url = await askInput("Masukkan URL: ");
 
-    try {
-        const scrapedHtml = await urlToHTML(url);
-
-        console.log("=== BERHASIL! INI HASILNYA ===");
-        console.log(scrapedHtml);
-    } catch (error) {
-        console.error("Terjadi kesalahan:", error);
+    if (!url) {
+      console.error("URL tidak boleh kosong.");
+      return;
     }
+
+    const scrapedHtml = await urlToHTML(url);
+    const tokens = tokenize(scrapedHtml);
+    const domRoot = DOMparser(tokens);
+
+    console.log("=== RINGKASAN HASIL ===");
+    console.log("Jumlah karakter HTML:", scrapedHtml.length);
+    console.log("Jumlah token:", tokens.length);
+    console.log("Root parser:", domRoot.tagName);
+    console.log("Jumlah child root:", domRoot.children.length);
+
+    console.log("\nContoh 10 token pertama:");
+    console.log(tokens.slice(0, 10));
+
+    console.log("\nContoh 10 child pertama root parser:");
+    console.log(domRoot.children.slice(0, 10).map((node) => node.tagName));
+  } catch (error) {
+    console.error("Terjadi kesalahan:", error);
+  }
 }
 
 void run();
