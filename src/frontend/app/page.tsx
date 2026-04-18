@@ -2,9 +2,11 @@
 
 import Image from 'next/image';
 import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Footer from '@/components/Footer';
 
 export default function LandingPage() {
+  const router = useRouter();
   const [activeNav, setActiveNav] = useState('HOME');
   const [carouselTranslate, setCarouselTranslate] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -191,7 +193,10 @@ export default function LandingPage() {
           ))}
         </div>
 
-        <button className="hidden md:block bg-[#001838] text-white px-6 py-2 font-bold text-base rounded-none">
+        <button
+          onClick={() => router.push('/main')}
+          className="hidden md:block bg-[#001838] text-white px-6 py-2 font-bold text-base rounded-none hover:opacity-90 transition-opacity"
+        >
           MULAI →
         </button>
       </nav>
@@ -214,7 +219,10 @@ export default function LandingPage() {
               {item.label}
             </button>
           ))}
-          <button className="bg-[#001838] text-white px-6 py-2 font-bold text-base rounded-none mt-2">
+          <button
+            onClick={() => router.push('/main')}
+            className="bg-[#001838] text-white px-6 py-2 font-bold text-base rounded-none mt-2 hover:opacity-90 transition-opacity"
+          >
             MULAI →
           </button>
         </div>
@@ -239,7 +247,10 @@ export default function LandingPage() {
               Pemanfaatan BFS dan DFS dalam Mekanisme Penelusuran CSS pada pohon Document Object Model
             </p>
 
-            <button className="bg-[#e6ff00] text-[#001838] px-6 md:px-10 py-3 md:py-4 font-bold text-sm md:text-lg w-fit hover:opacity-90 transition-opacity">
+            <button
+              onClick={() => router.push('/main')}
+              className="bg-[#e6ff00] text-[#001838] px-6 md:px-10 py-3 md:py-4 font-bold text-sm md:text-lg w-fit hover:opacity-90 transition-opacity"
+            >
               MULAI EKSPLORASI
             </button>
           </div>
