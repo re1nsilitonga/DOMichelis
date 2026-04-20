@@ -19,13 +19,15 @@ export interface FlatDomTree {
 export interface LogEntry {
   type: "match" | "visit";
   label: string;
+  nodeId: string;
 }
 
 // convert ke DOMTree (buat frontend nanti)
-export function serializeTree(
+export function serializeResult(
   root: DOMNode,
-  matchedNodes: Set<DOMNode>
-): FlatDomTree {
+  matchedNodes: Set<DOMNode>,
+  visitedNodes: DOMNode[],
+): { tree: FlatDomTree; log: LogEntry[] } {
   const nodes: Record<string, FlatDomNode> = {};
   let counter = 0;
   const nodeIdMap = new Map<DOMNode, string>();
@@ -67,22 +69,22 @@ export function serializeTree(
   assignId(root);
   buildFlat(root, 0);
 
-  return { rootId: nodeIdMap.get(root) ?? "node-0", nodes };
-}
-
-// traversal log
-export function buildLog(
-  visitedNodes: DOMNode[],
-  matchedNodes: Set<DOMNode>
-): LogEntry[] {
-  return visitedNodes
+  const log = visitedNodes
     .filter((n) => n.tagName !== "#text")
-    .map((node) => {
-      const id = node.id ? `#${node.id}` : "";
-      const classes = Array.from(node.classList).map((c) => `.${c}`).join("");
+    .map((node): LogEntry => {
+      const idStr = node.id ? `#${node.id}` : "";
+      const classesStr = Array.from(node.classList)
+        .map((c) => `.${c}`)
+        .join("");
       return {
         type: matchedNodes.has(node) ? "match" : "visit",
-        label: `<${node.tagName}${id}${classes}>`,
-      } as LogEntry;
+        label: `<${node.tagName}${idStr}${classesStr}>`,
+        nodeId: nodeIdMap.get(node) ?? "",
+      };
     });
+
+  return {
+    tree: { rootId: nodeIdMap.get(root) ?? "node-0", nodes },
+    log,
+  };
 }

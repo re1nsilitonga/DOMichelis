@@ -5,27 +5,33 @@ import { DOMparser } from "../Parser";
 import { Selector } from "../Selector";
 import { TreeSearch } from "../TreeSearch";
 import { Tree, DOMNode } from "../Tree";
-import { serializeTree, buildLog } from "../serializer";
+import { serializeResult } from "../serializer";
 
 const router = Router();
 
 router.post("/search", async (req: Request, res: Response) => {
-  const { inputMode, url, htmlContent, cssSelector, algorithm, limit } = req.body;
+  const { inputMode, url, htmlContent, cssSelector, algorithm, limit } =
+    req.body;
 
   // validate
   if (!cssSelector || typeof cssSelector !== "string") {
-    return res.status(400).json({ success: false, error: "cssSelector wajib diisi" });
+    return res
+      .status(400)
+      .json({ success: false, error: "cssSelector wajib diisi" });
   }
   if (inputMode === "URL" && !url) {
     return res.status(400).json({ success: false, error: "url wajib diisi" });
   }
   if (inputMode === "HTML" && !htmlContent) {
-    return res.status(400).json({ success: false, error: "htmlContent wajib diisi" });
+    return res
+      .status(400)
+      .json({ success: false, error: "htmlContent wajib diisi" });
   }
 
   try {
     // ambil HTML
-    const rawHTML: string = inputMode === "URL" ? await urlToHTML(url) : htmlContent;
+    const rawHTML: string =
+      inputMode === "URL" ? await urlToHTML(url) : htmlContent;
 
     // parse
     const startTime = performance.now();
@@ -34,7 +40,8 @@ router.post("/search", async (req: Request, res: Response) => {
     const tree = new Tree(domRoot);
 
     const selectors = Selector.parseSelector(cssSelector);
-    const parsedLimit = typeof limit === "number" && limit > 0 ? limit : undefined;
+    const parsedLimit =
+      typeof limit === "number" && limit > 0 ? limit : undefined;
 
     let visitedNodes: DOMNode[];
     let matchedNodes: DOMNode[];
@@ -42,8 +49,16 @@ router.post("/search", async (req: Request, res: Response) => {
     if (parsedLimit !== undefined) {
       const result =
         algorithm === "BFS"
-          ? TreeSearch.searchTopNBySelectorBFS(domRoot, cssSelector, parsedLimit)
-          : TreeSearch.searchTopNBySelectorDFS(domRoot, cssSelector, parsedLimit);
+          ? TreeSearch.searchTopNBySelectorBFS(
+              domRoot,
+              cssSelector,
+              parsedLimit,
+            )
+          : TreeSearch.searchTopNBySelectorDFS(
+              domRoot,
+              cssSelector,
+              parsedLimit,
+            );
       visitedNodes = result.visited;
       matchedNodes = result.matches;
     } else {
@@ -52,31 +67,39 @@ router.post("/search", async (req: Request, res: Response) => {
           ? TreeSearch.traverseBFS(domRoot)
           : TreeSearch.traverseDFS(domRoot);
       matchedNodes = visitedNodes.filter((node) =>
-        Selector.isMatchCompleted(node, selectors)
+        Selector.isMatchCompleted(node, selectors),
       );
     }
 
     const timeMs = Math.round(performance.now() - startTime);
     const maxDepth = tree.depth(domRoot) - 1;
 
-    // srialize
+    // serialize
     const matchedSet = new Set<DOMNode>(matchedNodes);
+
+    const { tree: serializedTree, log } = serializeResult(
+      domRoot,
+      matchedSet,
+      visitedNodes,
+    );
 
     return res.json({
       success: true,
       data: {
         stats: {
           elementsFound: matchedNodes.length,
-          nodesVisited: visitedNodes.filter((n) => n.tagName !== "#text").length,
+          nodesVisited: visitedNodes.filter((n) => n.tagName !== "#text")
+            .length,
           maxDepth,
           timeMs,
         },
-        log: buildLog(visitedNodes, matchedSet),
-        tree: serializeTree(domRoot, matchedSet),
+        log,
+        tree: serializedTree,
       },
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Terjadi kesalahan server";
+    const message =
+      error instanceof Error ? error.message : "Terjadi kesalahan server";
     const status = message.includes("Failed to scrape") ? 422 : 500;
     return res.status(status).json({ success: false, error: message });
   }

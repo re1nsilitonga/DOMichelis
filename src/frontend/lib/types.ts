@@ -1,6 +1,6 @@
 // Mode2
-export type Algorithm = 'BFS' | 'DFS';
-export type InputMode = 'URL' | 'HTML';
+export type Algorithm = "BFS" | "DFS";
+export type InputMode = "URL" | "HTML";
 
 // Buat settingan searchnya
 export interface SearchConfig {
@@ -37,11 +37,12 @@ export interface SearchStats {
 }
 
 // Traversal log entry
-export type LogEntryType = 'match' | 'visit';
+export type LogEntryType = "match" | "visit";
 
 export interface LogEntry {
   type: LogEntryType;
   label: string; // ex "<p.content>", "<div.wrapper>"
+  nodeId: string;
 }
 
 // Hasil search
