@@ -59,20 +59,32 @@ router.post("/search", async (req: Request, res: Response) => {
     const timeMs = Math.round(performance.now() - startTime);
     const maxDepth = tree.depth(domRoot) - 1;
 
-    // srialize
+    // duplicate visitedNodes
+    const seen = new Set<DOMNode>();
+    const uniqueVisited = visitedNodes.filter(n => {
+      if (seen.has(n)) return false;
+      seen.add(n);
+      return true;
+    });
+
     const matchedSet = new Set<DOMNode>(matchedNodes);
+
+    const { tree: flatTree, nodeIdMap } = serializeTree(
+      domRoot.children.find((n) => n.tagName === 'html') ?? domRoot,
+      matchedSet
+    );
 
     return res.json({
       success: true,
       data: {
         stats: {
           elementsFound: matchedNodes.length,
-          nodesVisited: visitedNodes.filter((n) => n.tagName !== "#text").length,
+          nodesVisited: uniqueVisited.filter((n) => n.tagName !== "#text").length,
           maxDepth,
           timeMs,
         },
-        log: buildLog(visitedNodes, matchedSet),
-        tree: serializeTree(domRoot, matchedSet),
+        log: buildLog(uniqueVisited, matchedSet, nodeIdMap),
+        tree: flatTree,
       },
     });
   } catch (error) {

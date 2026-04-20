@@ -13,7 +13,8 @@ export interface SearchConfig {
 
 // DOM Tree node buat visualisasi
 export interface DomNode {
-  id: string;
+  id: string;        // ID internal (node-0, node-1, dll
+  htmlId: string;    // HTML attribute id (bisa kosong "")
   tag: string;
   classes: string[];
   children: string[]; // ID child
@@ -41,7 +42,8 @@ export type LogEntryType = 'match' | 'visit';
 
 export interface LogEntry {
   type: LogEntryType;
-  label: string; // ex "<p.content>", "<div.wrapper>"
+  label: string; // "<p.content>", dll
+  nodeId: string; // ID node
 }
 
 // Hasil search

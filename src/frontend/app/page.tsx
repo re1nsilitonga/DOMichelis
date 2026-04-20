@@ -185,7 +185,7 @@ export default function LandingPage() {
               className={`font-bold text-base tracking-tight uppercase transition-all ${
                 activeNav === item.id
                   ? 'text-[#001838] border-b-4 border-[#001838] pb-2'
-                  : 'text-[rgba(0,24,56,0.8)] pb-2'
+                  : 'text-[rgba(0,24,56,0.6)] pb-2 hover:text-[#001838] hover:border-b-4 hover:border-[#001838]'
               }`}
             >
               {item.label}
@@ -197,7 +197,7 @@ export default function LandingPage() {
           onClick={() => router.push('/main')}
           className="hidden md:block bg-[#001838] text-white px-6 py-2 font-bold text-base rounded-none hover:opacity-90 transition-opacity"
         >
-          MULAI →
+          MULAI
         </button>
       </nav>
 
@@ -213,7 +213,7 @@ export default function LandingPage() {
               className={`font-bold text-base tracking-tight uppercase transition-all ${
                 activeNav === item.id
                   ? 'text-[#001838] border-b-4 border-[#001838] pb-1'
-                  : 'text-[rgba(0,24,56,0.8)] pb-1'
+                  : 'text-[rgba(0,24,56,0.6)] pb-1 hover:text-[#001838] hover:border-b-4 hover:border-[#001838]'
               }`}
             >
               {item.label}
@@ -255,13 +255,15 @@ export default function LandingPage() {
             </button>
           </div>
 
-          <div className="bg-[#f8f8f8] p-8 md:p-12 flex items-center justify-center relative min-h-[250px] md:min-h-0">
-            <div className="w-full h-full flex items-center justify-center">
-              <div className="text-[#001838] font-bold text-center space-y-4">
-                <p className="text-sm opacity-70">DOM Tree Visualization</p>
-                <p className="text-xl md:text-3xl">BELOM BENTAR YAAAKK</p>
-              </div>
-            </div>
+          <div className="bg-[#f8f8f8] flex items-center justify-center min-h-[300px] md:min-h-0 p-6 md:p-10">
+            <Image
+              src="/HeroImage.png"
+              alt="DOM Tree Visualization"
+              width={600}
+              height={500}
+              className="w-full h-full object-contain max-h-[280px] md:max-h-[580px]"
+              priority
+            />
           </div>
         </div>
       </section>
