@@ -1,11 +1,13 @@
 import { Router, Request, Response } from "express";
 import { urlToHTML } from "../Scrapper";
 import { tokenize } from "../Tokenizer";
-import { DOMparser } from "../Parser";
+import { DOMparser, InvalidHTMLStructureError } from "../Parser";
 import { Selector } from "../Selector";
 import { TreeSearch } from "../TreeSearch";
 import { Tree, DOMNode } from "../Tree";
 import { serializeTree, buildLog } from "../serializer";
+import { findFlatTreeLCA } from "../LCA";
+import { saveTraversalLog } from "../traversalLog";
 
 const router = Router();
 
@@ -21,6 +23,9 @@ router.post("/search", async (req: Request, res: Response) => {
   }
   if (inputMode === "HTML" && !htmlContent) {
     return res.status(400).json({ success: false, error: "htmlContent wajib diisi" });
+  }
+  if (algorithm !== "BFS" && algorithm !== "DFS") {
+    return res.status(400).json({ success: false, error: "algorithm harus bernilai BFS atau DFS" });
   }
 
   try {
@@ -68,11 +73,27 @@ router.post("/search", async (req: Request, res: Response) => {
     });
 
     const matchedSet = new Set<DOMNode>(matchedNodes);
-
     const { tree: flatTree, nodeIdMap } = serializeTree(
       domRoot.children.find((n) => n.tagName === 'html') ?? domRoot,
       matchedSet
     );
+    const traversalLog = buildLog(uniqueVisited, matchedSet, nodeIdMap);
+
+    await saveTraversalLog({
+      inputMode,
+      source: inputMode === "URL" ? url : "Manual HTML Input",
+      cssSelector,
+      algorithm,
+      limitMode: parsedLimit !== undefined ? "TOP_N" : "ALL",
+      limitValue: parsedLimit,
+      stats: {
+        elementsFound: matchedNodes.length,
+        nodesVisited: uniqueVisited.filter((n) => n.tagName !== "#text").length,
+        maxDepth,
+        timeMs,
+      },
+      log: traversalLog,
+    });
 
     return res.json({
       success: true,
@@ -83,15 +104,43 @@ router.post("/search", async (req: Request, res: Response) => {
           maxDepth,
           timeMs,
         },
-        log: buildLog(uniqueVisited, matchedSet, nodeIdMap),
+        log: traversalLog,
         tree: flatTree,
       },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Terjadi kesalahan server";
-    const status = message.includes("Failed to scrape") ? 422 : 500;
+    const status =
+      error instanceof InvalidHTMLStructureError
+        ? 400
+        : message.includes("Failed to scrape")
+          ? 422
+          : 500;
     return res.status(status).json({ success: false, error: message });
   }
+});
+
+router.post("/lca", (req: Request, res: Response) => {
+  const { tree, firstNodeId, secondNodeId } = req.body;
+
+  if (!tree || typeof tree !== "object" || !tree.nodes || typeof tree.rootId !== "string") {
+    return res.status(400).json({ success: false, error: "tree wajib dikirim untuk perhitungan LCA" });
+  }
+  if (!firstNodeId || typeof firstNodeId !== "string") {
+    return res.status(400).json({ success: false, error: "firstNodeId wajib diisi" });
+  }
+  if (!secondNodeId || typeof secondNodeId !== "string") {
+    return res.status(400).json({ success: false, error: "secondNodeId wajib diisi" });
+  }
+
+  const lcaNodeId = findFlatTreeLCA(tree, firstNodeId, secondNodeId);
+
+  return res.json({
+    success: true,
+    data: {
+      lcaNodeId,
+    },
+  });
 });
 
 export default router;

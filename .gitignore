@@ -7,3 +7,5 @@ Thumbs.db
 *.tmp
 *.swp
 
+src/backend/traversal_logs/
+

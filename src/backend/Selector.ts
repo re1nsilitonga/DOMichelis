@@ -6,6 +6,7 @@ export interface SimpleSelector {
     tag: string;
     id: string | null;
     classes: string[];
+    href: string | true | null;
     combinator: Combinator;
 }
 
@@ -32,6 +33,7 @@ export class Selector {
                 tag: this.extractTag(token),
                 id: this.extractId(token),
                 classes: this.extractClasses(token),
+                href: this.extractHref(token),
                 combinator
             });
 
@@ -53,6 +55,17 @@ export class Selector {
 
         for (const className of selector.classes) {
             if (!node.classList.has(className)) {
+                return false;
+            }
+        }
+
+        if (selector.href !== null) {
+            const href = node.attributes["href"];
+            if (href === undefined) {
+                return false;
+            }
+
+            if (selector.href !== true && href !== selector.href) {
                 return false;
             }
         }
@@ -136,5 +149,18 @@ export class Selector {
     private static extractClasses(token: string): string[] {
         const classMatches = [...token.matchAll(/\.([a-zA-Z0-9_-]+)/g)];
         return classMatches.map((match) => match[1]);
+    }
+
+    // Mengambil nilai href dari selector seperti a[href="..."].
+    private static extractHref(token: string): string | true | null {
+        const hrefMatch = token.match(
+            /\[href(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]+)))?\]/i
+        );
+
+        if (!hrefMatch) {
+            return null;
+        }
+
+        return hrefMatch[1] ?? hrefMatch[2] ?? hrefMatch[3] ?? true;
     }
 }

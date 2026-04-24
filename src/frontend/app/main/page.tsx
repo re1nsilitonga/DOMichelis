@@ -12,7 +12,7 @@ import {
   DomNode,
   DomTree,
 } from "@/lib/types";
-import { search } from "@/lib/api";
+import { search, findLca } from "@/lib/api";
 
 export default function MainPage() {
   const router = useRouter();
@@ -53,6 +53,8 @@ export default function MainPage() {
   const [isLcaMode, setIsLcaMode] = useState(false);
   const [lcaNodes, setLcaNodes] = useState<string[]>([]);
   const [lcaResult, setLcaResult] = useState<string | null>(null);
+  const [lcaError, setLcaError] = useState<string | null>(null);
+  const [isComputingLca, setIsComputingLca] = useState(false);
 
   // Zoom
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -68,6 +70,8 @@ export default function MainPage() {
     setIsLcaMode(false);
     setLcaNodes([]);
     setLcaResult(null);
+    setLcaError(null);
+    setResult(null);
 
     try {
       const req: SearchRequest = {
@@ -165,62 +169,57 @@ export default function MainPage() {
     setIsLcaMode((prev) => !prev);
     setLcaNodes([]);
     setLcaResult(null);
+    setLcaError(null);
   };
 
-  const handleNodeClick = (nodeId: string) => {
+  const handleNodeClick = async (nodeId: string) => {
     if (!isLcaMode || !result) return;
 
     let updatedNodes = [...lcaNodes];
     if (updatedNodes.length >= 2) {
       updatedNodes = [nodeId];
       setLcaResult(null);
+      setLcaError(null);
     } else if (!updatedNodes.includes(nodeId)) {
       updatedNodes.push(nodeId);
     }
 
     setLcaNodes(updatedNodes);
 
-    if (updatedNodes.length === 2) {
-      // Hitung LCA langsung di client dengan iterasi sederhana naik ke parent layaknya di backend file LCA.ts
-      const getDepth = (id: string) => {
-        let depth = 0;
-        let curr = result.tree.nodes[id];
-        while (curr && curr.parent) {
-          depth++;
-          curr = result.tree.nodes[curr.parent];
-        }
-        return depth;
-      };
+    if (updatedNodes.length !== 2) {
+      return;
+    }
 
-      let nodeA = updatedNodes[0];
-      let nodeB = updatedNodes[1];
-      let depthA = getDepth(nodeA);
-      let depthB = getDepth(nodeB);
+    setIsComputingLca(true);
+    setLcaError(null);
 
-      while (nodeA && depthA > depthB) {
-        nodeA = result.tree.nodes[nodeA].parent as string;
-        depthA--;
-      }
-      while (nodeB && depthB > depthA) {
-        nodeB = result.tree.nodes[nodeB].parent as string;
-        depthB--;
-      }
-      while (nodeA && nodeB && nodeA !== nodeB) {
-        nodeA = result.tree.nodes[nodeA].parent as string;
-        nodeB = result.tree.nodes[nodeB].parent as string;
-      }
+    try {
+      const { lcaNodeId } = await findLca({
+        tree: result.tree,
+        firstNodeId: updatedNodes[0],
+        secondNodeId: updatedNodes[1],
+      });
 
-      if (nodeA === nodeB && nodeA) {
-        setLcaResult(nodeA);
-        // Otomatis scroll ke LCA nya
+      setLcaResult(lcaNodeId);
+
+      if (lcaNodeId) {
         setTimeout(() => {
-          document.getElementById(nodeA)?.scrollIntoView({
+          document.getElementById(lcaNodeId)?.scrollIntoView({
             behavior: "smooth",
             block: "center",
             inline: "center",
           });
         }, 100);
+      } else {
+        setLcaError("LCA tidak ditemukan untuk pasangan node yang dipilih.");
       }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Perhitungan LCA gagal dijalankan.";
+      setLcaError(message);
+      setLcaResult(null);
+    } finally {
+      setIsComputingLca(false);
     }
   };
 
@@ -235,6 +234,8 @@ export default function MainPage() {
     simulatedLog.length > 0
       ? Math.round(((currentLogIndex + 1) / simulatedLog.length) * 100)
       : 0;
+  const isHtmlValidationError =
+    error?.toLowerCase().includes("html tidak valid") ?? false;
 
   return (
     <div className="w-full bg-[#f9f9f9] min-h-screen flex flex-col">
@@ -401,9 +402,17 @@ export default function MainPage() {
             </button>
 
             {error && (
-              <div className="flex items-start gap-3 bg-red-50 border-l-4 border-red-500 px-4 py-3 text-sm">
-                <span className="text-red-500 font-bold flex-shrink-0">✕</span>
-                <span className="text-red-700">{error}</span>
+              <div
+                className={`flex items-start gap-3 px-4 py-3 text-sm border-l-4 ${
+                  isHtmlValidationError
+                    ? "bg-[#eef7ff] border-[#001838] text-[#001838]"
+                    : "bg-[#fff8db] border-[#e6ff00] text-[#001838]"
+                }`}
+              >
+                <span className="font-bold flex-shrink-0">
+                  {isHtmlValidationError ? "HTML" : "ERROR"}
+                </span>
+                <span>{error}</span>
               </div>
             )}
           </div>
@@ -630,6 +639,16 @@ export default function MainPage() {
                       <code className="font-mono text-[#001838] font-bold text-sm">
                         {getNodeLabel(result.tree.nodes[lcaResult])}
                       </code>
+                    </div>
+                  )}
+                  {isComputingLca && (
+                    <div className="mt-4 bg-[#eef7ff] p-2 border-l-4 border-[#001838] text-[#001838] text-xs uppercase font-bold">
+                      Menghitung LCA di backend...
+                    </div>
+                  )}
+                  {lcaError && (
+                    <div className="mt-4 bg-[#fff8db] p-2 border-l-4 border-[#e6ff00] text-[#001838] text-xs">
+                      {lcaError}
                     </div>
                   )}
                 </div>

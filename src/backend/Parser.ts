@@ -1,13 +1,11 @@
 import { DOMNode } from "./Tree";
 import type { Token } from "./Tokenizer";
 
-type DOMNodeWithMeta = DOMNode & {
-  attributes: Record<string, string>;
-  content?: string;
-};
-
-function asMetaNode(node: DOMNode): DOMNodeWithMeta {
-  return node as DOMNodeWithMeta;
+export class InvalidHTMLStructureError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidHTMLStructureError";
+  }
 }
 
 function createElementNode(token: Token): DOMNode {
@@ -15,8 +13,7 @@ function createElementNode(token: Token): DOMNode {
   const rawAttributes = token.attributes ?? {};
 
   const node = new DOMNode(tagName);
-  const metaNode = asMetaNode(node);
-  metaNode.attributes = { ...rawAttributes };
+  node.attributes = { ...rawAttributes };
 
   const idAttr = rawAttributes["id"];
   if (idAttr) {
@@ -37,44 +34,54 @@ function createElementNode(token: Token): DOMNode {
 
 function createTextNode(content: string): DOMNode {
   const node = new DOMNode("#text");
-  const metaNode = asMetaNode(node);
-  metaNode.content = content;
-  metaNode.attributes = {};
+  node.content = content;
+  node.attributes = {};
   return node;
 }
 
-function closeTagWithTolerance(stack: DOMNode[], endTagName: string): void {
-  if (stack.length <= 1) {
-    return;
-  }
+export function validateHTMLStructure(tokens: Token[]): void {
+  const stack: string[] = [];
 
-  const topNode = stack[stack.length - 1];
-  if (topNode.tagName === endTagName) {
-    stack.pop();
-    return;
-  }
-
-  let matchedIndex = -1;
-  for (let index = stack.length - 2; index >= 1; index--) {
-    if (stack[index].tagName === endTagName) {
-      matchedIndex = index;
-      break;
+  for (const token of tokens) {
+    if (token.type === "StartTag") {
+      stack.push(token.tagName ?? "unknown");
+      continue;
     }
-  }
 
-  if (matchedIndex === -1) {
-    return;
-  }
+    if (token.type !== "EndTag") {
+      continue;
+    }
 
-  while (stack.length - 1 >= matchedIndex) {
+    const endTagName = token.tagName ?? "unknown";
+    const expectedTagName = stack[stack.length - 1];
+
+    if (!expectedTagName) {
+      throw new InvalidHTMLStructureError(
+        `HTML tidak valid: ditemukan tag penutup </${endTagName}> tanpa pasangan tag pembuka.`,
+      );
+    }
+
+    if (expectedTagName !== endTagName) {
+      throw new InvalidHTMLStructureError(
+        `HTML tidak valid: ditemukan </${endTagName}> saat parser masih menunggu </${expectedTagName}>.`,
+      );
+    }
+
     stack.pop();
+  }
+
+  if (stack.length > 0) {
+    throw new InvalidHTMLStructureError(
+      `HTML tidak valid: tag <${stack[stack.length - 1]}> belum ditutup.`,
+    );
   }
 }
 
 export function DOMparser(tokens: Token[]): DOMNode {
+  validateHTMLStructure(tokens);
+
   const root = new DOMNode("document");
-  const rootMeta = asMetaNode(root);
-  rootMeta.attributes = {};
+  root.attributes = {};
 
   const stack: DOMNode[] = [root];
 
@@ -101,7 +108,7 @@ export function DOMparser(tokens: Token[]): DOMNode {
     }
 
     if (token.type === "EndTag") {
-      closeTagWithTolerance(stack, token.tagName ?? "");
+      stack.pop();
     }
   }
 

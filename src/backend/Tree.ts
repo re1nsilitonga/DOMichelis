@@ -2,6 +2,8 @@ export class DOMNode {
   tagName: string;
   id: string;
   classList: Set<string>;
+  attributes: Record<string, string>;
+  content?: string;
   children: DOMNode[];
   parent: DOMNode | null;
   nextElementSibling: DOMNode | null;
@@ -15,6 +17,7 @@ export class DOMNode {
     this.tagName = tagName;
     this.id = id;
     this.classList = new Set(classList);
+    this.attributes = {};
     this.children = [];
     this.parent = null;
     this.nextElementSibling = null;

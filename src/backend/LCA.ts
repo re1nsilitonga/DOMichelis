@@ -1,5 +1,6 @@
 import { DOMNode } from "./Tree";
 import { TreeSearch } from "./TreeSearch";
+import type { FlatDomTree } from "./serializer";
 
 // Menghitung depth node dari root berdasarkan parent pointer.
 export function getNodeDepth(node: DOMNode | null): number {
@@ -112,4 +113,145 @@ export function findLCA(
   }
 
   return leftNode && rightNode && leftNode === rightNode ? leftNode : null;
+}
+
+function buildFlatDepthMap(tree: FlatDomTree): Map<string, number> {
+  const depthMap = new Map<string, number>();
+
+  const getDepth = (nodeId: string): number => {
+    const cachedDepth = depthMap.get(nodeId);
+    if (cachedDepth !== undefined) {
+      return cachedDepth;
+    }
+
+    const node = tree.nodes[nodeId];
+    if (!node) {
+      return -1;
+    }
+
+    const depth = node.parent ? getDepth(node.parent) + 1 : 0;
+    depthMap.set(nodeId, depth);
+    return depth;
+  };
+
+  for (const nodeId of Object.keys(tree.nodes)) {
+    getDepth(nodeId);
+  }
+
+  return depthMap;
+}
+
+function buildFlatBinaryLiftTable(tree: FlatDomTree): {
+  up: Map<string, (string | null)[]>;
+  depthMap: Map<string, number>;
+  maxpow: number;
+} {
+  const nodeIds = Object.keys(tree.nodes);
+  const maxpow = Math.ceil(Math.log2(Math.max(nodeIds.length, 1)));
+  const depthMap = buildFlatDepthMap(tree);
+  const up = new Map<string, (string | null)[]>();
+
+  for (const nodeId of nodeIds) {
+    const row: (string | null)[] = Array(maxpow + 1).fill(null);
+    row[0] = tree.nodes[nodeId]?.parent ?? null;
+    up.set(nodeId, row);
+  }
+
+  for (let pow = 1; pow <= maxpow; pow++) {
+    for (const nodeId of nodeIds) {
+      const row = up.get(nodeId);
+      const half = row ? row[pow - 1] : null;
+      const halfRow = half ? up.get(half) : null;
+
+      if (row) {
+        row[pow] = halfRow ? halfRow[pow - 1] : null;
+      }
+    }
+  }
+
+  return { up, depthMap, maxpow };
+}
+
+function liftFlatNodeByBinary(
+  nodeId: string | null,
+  distance: number,
+  up: Map<string, (string | null)[]>,
+  maxpow: number,
+): string | null {
+  let result = nodeId;
+
+  for (let pow = maxpow; pow >= 0; pow--) {
+    if (!result) {
+      break;
+    }
+
+    if ((distance & (1 << pow)) === 0) {
+      continue;
+    }
+
+    const row = up.get(result);
+    result = row ? row[pow] : null;
+  }
+
+  return result;
+}
+
+export function findFlatTreeLCA(
+  tree: FlatDomTree,
+  firstNodeId: string,
+  secondNodeId: string,
+): string | null {
+  if (!tree.nodes[firstNodeId] || !tree.nodes[secondNodeId]) {
+    return null;
+  }
+
+  const { up, depthMap, maxpow } = buildFlatBinaryLiftTable(tree);
+  let leftNodeId: string | null = firstNodeId;
+  let rightNodeId: string | null = secondNodeId;
+  const leftDepth = depthMap.get(leftNodeId) ?? -1;
+  const rightDepth = depthMap.get(rightNodeId) ?? -1;
+
+  if (leftDepth < 0 || rightDepth < 0) {
+    return null;
+  }
+
+  if (leftDepth > rightDepth) {
+    leftNodeId = liftFlatNodeByBinary(
+      leftNodeId,
+      leftDepth - rightDepth,
+      up,
+      maxpow,
+    );
+  } else if (rightDepth > leftDepth) {
+    rightNodeId = liftFlatNodeByBinary(
+      rightNodeId,
+      rightDepth - leftDepth,
+      up,
+      maxpow,
+    );
+  }
+
+  if (leftNodeId === rightNodeId) {
+    return leftNodeId;
+  }
+
+  for (let pow = maxpow; pow >= 0; pow--) {
+    const leftAncestor = leftNodeId ? up.get(leftNodeId)?.[pow] ?? null : null;
+    const rightAncestor = rightNodeId
+      ? up.get(rightNodeId)?.[pow] ?? null
+      : null;
+
+    if (leftAncestor === rightAncestor) {
+      continue;
+    }
+
+    leftNodeId = leftAncestor;
+    rightNodeId = rightAncestor;
+  }
+
+  if (!leftNodeId) {
+    return null;
+  }
+
+  return up.get(leftNodeId)?.[0] ?? null;
 }

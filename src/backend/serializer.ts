@@ -53,7 +53,7 @@ export function serializeTree(
 
     const rawText = node.children
       .filter((c) => c.tagName === "#text")
-      .map((c) => ((c as unknown as { content?: string }).content ?? ""))
+      .map((c) => c.content ?? "")
       .join(" ")
       .replace(/\s+/g, " ")
       .trim();

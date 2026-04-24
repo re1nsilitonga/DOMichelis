@@ -61,6 +61,17 @@ export interface SearchRequest {
   htmlContent?: string;
   cssSelector: string;
   algorithm: Algorithm;
+  limit?: number;
+}
+
+export interface LcaRequest {
+  tree: DomTree;
+  firstNodeId: string;
+  secondNodeId: string;
+}
+
+export interface LcaResult {
+  lcaNodeId: string | null;
 }
 
 // API response wrapper

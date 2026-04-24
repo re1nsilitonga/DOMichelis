@@ -1,21 +1,27 @@
-import { SearchRequest, SearchResult, ApiResponse } from './types';
+import {
+  SearchRequest,
+  SearchResult,
+  LcaRequest,
+  LcaResult,
+  ApiResponse,
+} from './types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
-export async function search(req: SearchRequest): Promise<SearchResult> {
+async function postJson<T>(path: string, payload: unknown): Promise<T> {
   let response: Response;
 
   try {
-    response = await fetch(`${API_BASE_URL}/api/search`, {
+    response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(req),
+      body: JSON.stringify(payload),
     });
   } catch {
     throw new Error('Tidak dapat terhubung ke server. Pastikan backend sudah berjalan.');
   }
 
-  let data: ApiResponse<SearchResult>;
+  let data: ApiResponse<T>;
   try {
     data = await response.json();
   } catch {
@@ -31,4 +37,12 @@ export async function search(req: SearchRequest): Promise<SearchResult> {
   }
 
   return data.data;
+}
+
+export async function search(req: SearchRequest): Promise<SearchResult> {
+  return postJson<SearchResult>('/api/search', req);
+}
+
+export async function findLca(req: LcaRequest): Promise<LcaResult> {
+  return postJson<LcaResult>('/api/lca', req);
 }
