@@ -10,6 +10,7 @@ export interface FlatDomNode {
   isMatch: boolean;
   isActive: boolean;
   depth: number;
+  textContent?: string;
 }
 
 export interface FlatDomTree {
@@ -50,6 +51,13 @@ export function serializeTree(
       .map((c) => nodeIdMap.get(c))
       .filter((cid): cid is string => cid !== undefined);
 
+    const rawText = node.children
+      .filter((c) => c.tagName === "#text")
+      .map((c) => ((c as unknown as { content?: string }).content ?? ""))
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+
     nodes[id] = {
       id,
       htmlId: node.id ?? '',
@@ -60,6 +68,7 @@ export function serializeTree(
       isMatch: matchedNodes.has(node),
       isActive: false,
       depth,
+      textContent: rawText || undefined,
     };
 
     for (const child of node.children) {

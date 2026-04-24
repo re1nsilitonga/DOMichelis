@@ -908,6 +908,12 @@ function TreeNode({
     .map((childId) => tree.nodes[childId])
     .filter(Boolean);
 
+  const textPreview = node.textContent
+    ? node.textContent.length > 60
+      ? node.textContent.slice(0, 60) + "…"
+      : node.textContent
+    : null;
+
   return (
     <div>
       <div
@@ -918,8 +924,26 @@ function TreeNode({
       >
         {label}
       </div>
-      {children.length > 0 && (
+      {(children.length > 0 || textPreview) && (
         <div className="ml-5 mt-1">
+          {/* Text content node */}
+          {textPreview && (
+            <div className="flex mt-1.5">
+              <div
+                className="flex flex-col items-center mr-2 flex-shrink-0"
+                style={{ width: 12 }}
+              >
+                <div style={{ width: 2, height: 12, background: "#e5e7eb", flexShrink: 0 }} />
+                <div style={{ width: 12, height: 2, background: "#e5e7eb", flexShrink: 0 }} />
+                {children.length > 0 && (
+                  <div style={{ width: 2, flex: 1, background: "#e5e7eb", minHeight: 8 }} />
+                )}
+              </div>
+              <span className="px-2 py-1 font-mono text-xs italic text-[#72787e] border border-dashed border-[#d1d5db] bg-[#f9fafb] self-start max-w-xs truncate">
+                &ldquo;{textPreview}&rdquo;
+              </span>
+            </div>
+          )}
           {children.map((child, idx) => (
             <div key={child.id} className="flex mt-1.5">
               {/* | sama - */}

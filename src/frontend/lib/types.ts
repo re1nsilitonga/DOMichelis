@@ -22,6 +22,7 @@ export interface DomNode {
   isMatch: boolean;
   isActive: boolean; // lagi divisit
   depth: number;
+  textContent?: string; // inner text dari element (kalau ada)
 }
 
 export interface DomTree {
