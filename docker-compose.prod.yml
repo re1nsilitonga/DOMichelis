@@ -1,0 +1,21 @@
+version: "3.8"
+
+services:
+  backend:
+    image: domichelisregistry.azurecr.io/domichelis-backend:latest
+    ports:
+      - "8080:8080"
+    volumes:
+      - traversal_logs:/app/traversal_logs
+    restart: always
+
+  frontend:
+    image: domichelisregistry.azurecr.io/domichelis-frontend:latest
+    ports:
+      - "80:3000"
+    depends_on:
+      - backend
+    restart: always
+
+volumes:
+  traversal_logs:
