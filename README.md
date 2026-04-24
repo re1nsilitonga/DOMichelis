@@ -145,7 +145,7 @@ src/backend/traversal_logs/
 | 7 | Aplikasi dapat menandai jalur tempuh oleh algoritma | ✓ | |
 | 8 | Aplikasi dapat menyimpan jalur yang ditempuh algoritma dalam traversal log | ✓ | |
 | 9 | [Bonus] Membuat video | | ✓ |
-| 10 | [Bonus] Deploy aplikasi | | ✓ |
+| 10 | [Bonus] Deploy aplikasi | ✓ | |
 | 11 | [Bonus] Implementasi animasi pada penelusuran pohon | ✓ | |
 | 12 | [Bonus] Implementasi multithreading | | ✓ |
 | 13 | [Bonus] Implementasi LCA Binary Lifting | ✓ | |
