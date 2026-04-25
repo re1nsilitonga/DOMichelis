@@ -1,13 +1,17 @@
 # Tubes2 Manchester City
 
+![Cover DOMichelis](Cover.png)
+<br>
 DOMichelis adalah aplikasi web untuk traversal pohon HTML (DOM Tree) menggunakan algoritma Breadth First Search (BFS) dan Depth First Search (DFS) untuk mencari elemen berdasarkan CSS selector.
 
 ## Deskripsi Singkat Algoritma
 
 ### Breadth First Search (BFS)
+
 BFS menelusuri node per level, dimulai dari root lalu seluruh child pada kedalaman yang sama lebih dulu. Pada aplikasi ini, BFS dipakai untuk mencari elemen pada DOM Tree secara melebar sehingga urutan kunjungan mengikuti level tree.
 
 ### Depth First Search (DFS)
+
 DFS menelusuri node sedalam mungkin pada satu cabang sebelum berpindah ke cabang lain. Pada aplikasi ini, DFS dipakai untuk mencari elemen pada DOM Tree secara mendalam dengan pola preorder traversal.
 
 ## Fitur Utama
@@ -134,18 +138,18 @@ src/backend/traversal_logs/
 
 ## Checklist Spesifikasi
 
-| No | Poin | Ya | Tidak |
-| --- | --- | --- | --- |
-| 1 | Aplikasi berhasil dikompilasi tanpa kesalahan | ✓ | |
-| 2 | Aplikasi berhasil dijalankan | ✓ | |
-| 3 | Aplikasi dapat menerima input URL web, pilihan algoritma, CSS selector, dan jumlah hasil | ✓ | |
-| 4 | Aplikasi dapat melakukan scraping terhadap web pada input | ✓ | |
-| 5 | Aplikasi dapat menampilkan visualisasi pohon DOM | ✓ | |
-| 6 | Aplikasi dapat menelusuri pohon DOM dan menampilkan hasil penelusuran | ✓ | |
-| 7 | Aplikasi dapat menandai jalur tempuh oleh algoritma | ✓ | |
-| 8 | Aplikasi dapat menyimpan jalur yang ditempuh algoritma dalam traversal log | ✓ | |
-| 9 | [Bonus] Membuat video | | ✓ |
-| 10 | [Bonus] Deploy aplikasi | ✓ | |
-| 11 | [Bonus] Implementasi animasi pada penelusuran pohon | ✓ | |
-| 12 | [Bonus] Implementasi multithreading | | ✓ |
-| 13 | [Bonus] Implementasi LCA Binary Lifting | ✓ | |
+| No  | Poin                                                                                     | Ya  | Tidak |
+| --- | ---------------------------------------------------------------------------------------- | --- | ----- |
+| 1   | Aplikasi berhasil dikompilasi tanpa kesalahan                                            | ✓   |       |
+| 2   | Aplikasi berhasil dijalankan                                                             | ✓   |       |
+| 3   | Aplikasi dapat menerima input URL web, pilihan algoritma, CSS selector, dan jumlah hasil | ✓   |       |
+| 4   | Aplikasi dapat melakukan scraping terhadap web pada input                                | ✓   |       |
+| 5   | Aplikasi dapat menampilkan visualisasi pohon DOM                                         | ✓   |       |
+| 6   | Aplikasi dapat menelusuri pohon DOM dan menampilkan hasil penelusuran                    | ✓   |       |
+| 7   | Aplikasi dapat menandai jalur tempuh oleh algoritma                                      | ✓   |       |
+| 8   | Aplikasi dapat menyimpan jalur yang ditempuh algoritma dalam traversal log               | ✓   |       |
+| 9   | [Bonus] Membuat video                                                                    |     | ✓     |
+| 10  | [Bonus] Deploy aplikasi                                                                  | ✓   |       |
+| 11  | [Bonus] Implementasi animasi pada penelusuran pohon                                      | ✓   |       |
+| 12  | [Bonus] Implementasi multithreading                                                      |     | ✓     |
+| 13  | [Bonus] Implementasi LCA Binary Lifting                                                  | ✓   |       |
