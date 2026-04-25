@@ -24,7 +24,7 @@ export interface LogEntry {
   nodeId: string;
 }
 
-// convert ke DOMTree (buat frontend nanti)
+// convert ke DOMTree (buat frontend nanti) — iterative to avoid stack overflow on large trees
 export function serializeTree(
   root: DOMNode,
   matchedNodes: Set<DOMNode>
@@ -33,17 +33,25 @@ export function serializeTree(
   let counter = 0;
   const nodeIdMap = new Map<DOMNode, string>();
 
-  function assignId(node: DOMNode): void {
-    if (node.tagName === "#text") return;
+  // Iterative BFS to assign sequential IDs
+  const queue: DOMNode[] = [root];
+  while (queue.length > 0) {
+    const node = queue.shift()!;
+    if (node.tagName === "#text") continue;
     nodeIdMap.set(node, `node-${counter++}`);
-    for (const child of node.children) assignId(child);
+    for (const child of node.children) queue.push(child);
   }
 
-  function buildFlat(node: DOMNode, depth: number): void {
-    if (node.tagName === "#text") return;
+  // Iterative BFS to build flat structure
+  const buildQueue: Array<{ node: DOMNode; depth: number }> = [
+    { node: root, depth: 0 },
+  ];
+  while (buildQueue.length > 0) {
+    const { node, depth } = buildQueue.shift()!;
+    if (node.tagName === "#text") continue;
 
     const id = nodeIdMap.get(node);
-    if (!id) return;
+    if (!id) continue;
 
     const parentId = node.parent ? (nodeIdMap.get(node.parent) ?? null) : null;
     const childIds = node.children
@@ -60,7 +68,7 @@ export function serializeTree(
 
     nodes[id] = {
       id,
-      htmlId: node.id ?? '',
+      htmlId: node.id ?? "",
       tag: node.tagName,
       classes: Array.from(node.classList),
       children: childIds,
@@ -72,12 +80,9 @@ export function serializeTree(
     };
 
     for (const child of node.children) {
-      if (child.tagName !== "#text") buildFlat(child, depth + 1);
+      if (child.tagName !== "#text") buildQueue.push({ node: child, depth: depth + 1 });
     }
   }
-
-  assignId(root);
-  buildFlat(root, 0);
 
   return { tree: { rootId: nodeIdMap.get(root) ?? "node-0", nodes }, nodeIdMap };
 }

@@ -24,13 +24,23 @@ export class DOMNode {
     this.previousElementSibling = null;
   }
 
-  // Menambahkan child dan memperbarui relasi sibling.
+  // Menambahkan child dan memperbarui relasi sibling — O(1).
   addChild(node: DOMNode): void {
+    const prev = this.children.length > 0
+      ? this.children[this.children.length - 1]
+      : null;
+
     this.children.push(node);
-    this.syncChildrenLinks();
+    node.parent = this;
+    node.previousElementSibling = prev;
+    node.nextElementSibling = null;
+
+    if (prev) {
+      prev.nextElementSibling = node;
+    }
   }
 
-  // Menyelaraskan parent, previous, dan next untuk semua child.
+  // Menyelaraskan parent, previous, dan next untuk semua child — digunakan setelah operasi insert/delete.
   syncChildrenLinks(): void {
     for (let index = 0; index < this.children.length; index++) {
       const child = this.children[index];
@@ -144,16 +154,18 @@ export class Tree {
     return count;
   }
 
-  // Menghitung kedalaman tree.
+  // Menghitung kedalaman tree — iterative BFS to avoid stack overflow.
   depth(node: DOMNode | null = this.root): number {
     if (!node) return 0;
 
     let maxDepth = 0;
-    for (const child of node.children) {
-      maxDepth = Math.max(maxDepth, this.depth(child));
+    const queue: Array<{ n: DOMNode; d: number }> = [{ n: node, d: 1 }];
+    while (queue.length > 0) {
+      const { n, d } = queue.shift()!;
+      if (d > maxDepth) maxDepth = d;
+      for (const child of n.children) queue.push({ n: child, d: d + 1 });
     }
-
-    return maxDepth + 1;
+    return maxDepth;
   }
 
   // Mencari node berdasarkan tag name.
